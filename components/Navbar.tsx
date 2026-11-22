@@ -39,102 +39,108 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-zinc-200 bg-white/80 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/80">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5 font-bold text-lg tracking-tight">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <span className="bg-gradient-to-r from-zinc-900 to-zinc-600 bg-clip-text text-transparent dark:from-zinc-100 dark:to-zinc-400">
-            ResumeAI
-          </span>
-        </Link>
+      <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#090a0f]/80 backdrop-blur-xl shadow-lg shadow-black/30">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center gap-3 font-bold text-lg tracking-tight group">
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/30 group-hover:shadow-indigo-500/50 group-hover:scale-105 transition-all">
+              <Sparkles className="h-5 w-5" />
+              <div className="absolute inset-0 rounded-xl bg-indigo-400/20 blur-sm pointer-events-none" />
+            </div>
+            <div className="flex flex-col">
+              <span className="bg-gradient-to-r from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent font-black tracking-tight text-xl leading-none">
+                ResumeAI
+              </span>
+              <span className="text-[10px] text-indigo-400 font-semibold tracking-wider uppercase mt-0.5">
+                ATS Screener
+              </span>
+            </div>
+          </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
-          {navLinks.map((link) => {
-            const Icon = link.icon;
-            const isActive = pathname === link.href;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-all ${
-                  isActive
-                    ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-                    : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{link.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          {user ? (
-            <div className="flex items-center gap-2 sm:gap-3">
-              {user.plan !== "pro" && (
+          <nav className="flex items-center gap-1 sm:gap-1.5 rounded-full border border-white/10 bg-white/[0.03] p-1 backdrop-blur-md">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive = pathname === link.href;
+              return (
                 <Link
-                  href="/pricing"
-                  className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-850 dark:bg-indigo-950/60 dark:text-indigo-300 transition-colors"
+                  key={link.href}
+                  href={link.href}
+                  className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    isActive
+                      ? "bg-white/15 text-white shadow-sm border border-white/15"
+                      : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
+                  }`}
                 >
-                  <Zap className="h-3 w-3 fill-indigo-600 text-indigo-600 dark:fill-indigo-400 dark:text-indigo-400" />
-                  <span className="hidden sm:inline">Upgrade</span>
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{link.label}</span>
                 </Link>
-              )}
+              );
+            })}
+          </nav>
 
-              <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 dark:border-zinc-800 dark:bg-zinc-900">
-                {user.avatarUrl ? (
-                  <img
-                    src={user.avatarUrl}
-                    alt={user.name}
-                    className="h-6 w-6 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
-                    {user.name.charAt(0).toUpperCase()}
-                  </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {user ? (
+              <div className="flex items-center gap-2 sm:gap-3">
+                {user.plan !== "pro" && (
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/40 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 px-3 py-1.5 text-xs font-bold text-indigo-300 hover:border-indigo-400 hover:text-white transition-all shadow-sm"
+                  >
+                    <Zap className="h-3.5 w-3.5 fill-indigo-400 text-indigo-400" />
+                    <span className="hidden sm:inline">Upgrade to Pro</span>
+                  </Link>
                 )}
-                <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 hidden md:inline">
-                  {user.name.split(" ")[0]}
-                </span>
-                {user.plan === "pro" && (
-                  <span className="rounded-full bg-gradient-to-r from-amber-500 to-indigo-600 px-1.5 py-0.2 text-[9px] font-black text-white uppercase tracking-wider shadow-sm">
-                    PRO
+
+                <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 shadow-inner">
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.name}
+                      className="h-6 w-6 rounded-full object-cover ring-1 ring-white/20"
+                    />
+                  ) : (
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-[10px] font-bold text-white">
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="text-xs font-semibold text-zinc-200 hidden md:inline">
+                    {user.name.split(" ")[0]}
                   </span>
-                )}
+                  {user.plan === "pro" && (
+                    <span className="rounded-full bg-gradient-to-r from-amber-500 to-amber-600 px-2 py-0.5 text-[9px] font-black text-amber-950 uppercase tracking-wider shadow-sm">
+                      PRO
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmLogout(true)}
+                  title="Sign Out"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setShowConfirmLogout(true)}
-                title="Sign Out"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 transition-colors"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="rounded-lg px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 transition-colors"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/signup"
-                className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500 transition-colors"
-              >
-                Get Started
-              </Link>
-            </div>
-          )}
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/login"
+                  className="rounded-lg px-3.5 py-2 text-xs font-semibold text-zinc-300 hover:text-white transition-colors"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/upload"
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:scale-[1.02] transition-all"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Get Started</span>
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-
-    </header>
+      </header>
 
     {/* Sign Out Confirmation Modal — rendered outside <header> so it's truly full-screen centered */}
     {showConfirmLogout && (

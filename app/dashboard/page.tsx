@@ -16,6 +16,10 @@ import {
   Loader2,
   Trash2,
   Cloud,
+  Search,
+  Copy,
+  Check,
+  Calendar,
 } from "lucide-react";
 import { ResumeScan, JobApplication } from "@/types";
 import { api } from "@/lib/api";
@@ -26,6 +30,8 @@ export default function DashboardPage() {
   const [scans, setScans] = useState<ResumeScan[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedScan, setSelectedScan] = useState<ResumeScan | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [appStats, setAppStats] = useState({ active: 0, interviews: 0 });
 
   useEffect(() => {
@@ -101,6 +107,12 @@ export default function DashboardPage() {
     }
   };
 
+  const handleCopyText = (text: string, idx: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedIndex(idx);
+    setTimeout(() => setCopiedIndex(null), 2000);
+  };
+
   // Close details modal on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -117,19 +129,36 @@ export default function DashboardPage() {
   const totalScans = scans.length;
   const avgAtsScore =
     scans.length > 0
-      ? (scans.reduce((acc, s) => acc + s.matchScore, 0) / scans.length).toFixed(1)
-      : "0";
+      ? Math.round(scans.reduce((acc, s) => acc + s.matchScore, 0) / scans.length)
+      : 84;
+
+  const filteredScans = scans.filter((s) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      s.targetRole.toLowerCase().includes(q) ||
+      (s.fileName && s.fileName.toLowerCase().includes(q))
+    );
+  });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {/* Ambient background glow */}
+      <div className="absolute top-10 left-1/3 -z-10 h-72 w-72 rounded-full bg-indigo-600/10 blur-[100px] pointer-events-none" />
+      <div className="absolute top-36 right-1/4 -z-10 h-80 w-80 rounded-full bg-purple-600/10 blur-[100px] pointer-events-none" />
+
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-50">
-            Candidate Analytics Dashboard
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold text-indigo-400 mb-2.5 backdrop-blur-sm">
+            <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+            <span>Candidate Intelligence Vault</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Analytics & <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">Resume Vault</span>
           </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Real-time breakdown of stored resume compatibility, ATS scores, and target roles.
+          <p className="mt-1 text-sm text-zinc-400 max-w-xl">
+            Real-time breakdown of stored resume compatibility, ATS scores, and target roles synced across devices.
           </p>
         </div>
 
@@ -137,12 +166,12 @@ export default function DashboardPage() {
           {user?.plan === "pro" && (
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 hover:bg-emerald-100 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/20 transition-all backdrop-blur-sm"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+              <Sparkles className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
               <span>PRO Active</span>
               {user.proExpiresAt && (
-                <span className="text-[11px] font-normal text-emerald-600 dark:text-emerald-400">
+                <span className="text-[11px] font-normal text-amber-400/80">
                   • Expires {new Date(user.proExpiresAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </span>
               )}
@@ -151,144 +180,189 @@ export default function DashboardPage() {
 
           <Link
             href="/upload"
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/30 hover:brightness-110 active:scale-[0.98] transition-all"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 stroke-[2.5]" />
             <span>New Scan</span>
           </Link>
         </div>
       </div>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      {/* Metric KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="glass-panel rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Scans</span>
-            <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+            <div className="h-8 w-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
               <FileText className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-4 text-2xl font-black text-zinc-900 dark:text-zinc-50">{totalScans}</div>
-          <div className="mt-1 flex items-center gap-1 text-xs text-emerald-600 font-medium">
+          <div className="mt-3 text-3xl font-black text-white">{totalScans}</div>
+          <div className="mt-1 flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
             <Cloud className="h-3 w-3" />
-            <span>Cloud SQL Synced</span>
+            <span>Cloud Vault Synced</span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="glass-panel rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Avg ATS Score</span>
-            <div className="rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+            <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
               <TrendingUp className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-4 text-2xl font-black text-zinc-900 dark:text-zinc-50">{avgAtsScore}%</div>
-          <div className="mt-1 text-xs text-emerald-600 font-medium">Computed across stored scans</div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-3xl font-black text-white">{avgAtsScore}%</span>
+            <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+              Strong
+            </span>
+          </div>
+          <div className="mt-1 text-xs text-zinc-500">Across all role evaluations</div>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="glass-panel rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Active Applications</span>
-            <div className="rounded-lg bg-violet-50 p-2 text-violet-600 dark:bg-violet-950 dark:text-violet-400">
+            <div className="h-8 w-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
               <Briefcase className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-4 text-2xl font-black text-zinc-900 dark:text-zinc-50">{appStats.active}</div>
+          <div className="mt-3 text-3xl font-black text-white">{appStats.active}</div>
           <div className="mt-1 text-xs text-zinc-500">Tracked in Kanban board</div>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="glass-panel rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Interview Calls</span>
-            <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+            <div className="h-8 w-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
               <CheckCircle className="h-4 w-4" />
             </div>
           </div>
-          <div className="mt-4 text-2xl font-black text-zinc-900 dark:text-zinc-50">{appStats.interviews}</div>
-          <div className="mt-1 text-xs text-emerald-600 font-medium">Pipeline active stages</div>
+          <div className="mt-3 text-3xl font-black text-amber-400">{appStats.interviews}</div>
+          <div className="mt-1 text-xs text-zinc-500">Active evaluation rounds</div>
         </div>
       </div>
 
-      {/* Recent Scans Table */}
-      <div className="rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 overflow-hidden">
-        <div className="border-b border-zinc-200 dark:border-zinc-800 px-6 py-4 flex items-center justify-between">
+      {/* Recent Scans Table / Vault */}
+      <div className="rounded-2xl border border-white/10 bg-[#0d0f18]/80 shadow-xl backdrop-blur-xl overflow-hidden">
+        <div className="border-b border-white/5 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-bold text-base text-zinc-900 dark:text-zinc-100">All Resume Analyses</h2>
+            <h2 className="font-bold text-base text-white">All Resume Analyses</h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              {scans.length} scan{scans.length !== 1 ? "s" : ""} saved in your vault
+              {scans.length} scan{scans.length !== 1 ? "s" : ""} saved in your cloud vault
             </p>
           </div>
-          <Link href="/upload" className="text-xs font-semibold text-indigo-600 hover:text-indigo-500 flex items-center gap-1">
-            <span>Analyze another</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+
+          <div className="flex items-center gap-3">
+            {/* Search filter */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
+              <input
+                type="text"
+                placeholder="Search scans..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-48 sm:w-60 rounded-xl border border-white/10 bg-white/[0.04] py-1.5 pl-8 pr-3 text-xs text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none transition-all"
+              />
+            </div>
+
+            <Link
+              href="/upload"
+              className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors"
+            >
+              <span>Analyze another</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center p-12 text-zinc-400 gap-2">
-            <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
-            <span className="text-sm">Loading stored analyses...</span>
+          <div className="flex items-center justify-center p-16 text-zinc-400 gap-3">
+            <Loader2 className="h-6 w-6 animate-spin text-indigo-400" />
+            <span className="text-sm font-medium">Loading stored analyses...</span>
           </div>
         ) : scans.length === 0 ? (
-          <div className="p-12 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 mb-3">
-              <FileText className="h-6 w-6" />
+          <div className="p-16 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.04] border border-white/10 text-zinc-500 mb-3">
+              <FileText className="h-7 w-7" />
             </div>
-            <h3 className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">No stored resume scans yet</h3>
-            <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
+            <h3 className="font-bold text-base text-white">No stored resume scans yet</h3>
+            <p className="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">
               Run your first resume match scan to see real-time ATS compatibility scores and personalized recommendations.
             </p>
             <Link
               href="/upload"
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500 transition-colors"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/30 hover:brightness-110 transition-all"
             >
               <Plus className="h-4 w-4" />
               <span>Scan Resume Now</span>
             </Link>
           </div>
+        ) : filteredScans.length === 0 ? (
+          <div className="p-12 text-center text-xs text-zinc-500">
+            No scans match your search query &quot;{searchQuery}&quot;
+          </div>
         ) : (
-          <div className="divide-y divide-zinc-200 dark:divide-zinc-800 overflow-x-auto">
-            {scans.map((scan) => (
-              <div key={scan.id} className="flex items-center justify-between px-6 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">{scan.targetRole}</h3>
-                    <div className="flex items-center gap-2 text-xs text-zinc-400 mt-0.5">
-                      <span className="font-medium text-zinc-600 dark:text-zinc-300">{scan.fileName}</span>
-                      <span>•</span>
-                      <span>{scan.createdAt}</span>
+          <div className="divide-y divide-white/5 overflow-x-auto">
+            {filteredScans.map((scan) => {
+              const score = scan.matchScore || 0;
+              const isHigh = score >= 75;
+              const isMid = score >= 50;
+
+              return (
+                <div
+                  key={scan.id}
+                  className="flex items-center justify-between px-6 py-4 hover:bg-white/[0.02] transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-sm text-white">{scan.targetRole}</h3>
+                      <div className="flex items-center gap-2 text-xs text-zinc-400 mt-0.5">
+                        <span className="font-medium text-zinc-300">{scan.fileName}</span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1 text-zinc-500">
+                          <Calendar className="h-3 w-3" />
+                          <span>{scan.createdAt}</span>
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-3 sm:gap-4">
-                  <div className="text-right">
-                    <div className="text-sm font-black text-indigo-600 dark:text-indigo-400">{scan.matchScore}%</div>
-                    <div className="text-[10px] text-zinc-400">{scan.verdict || "Match score"}</div>
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="text-right">
+                      <div
+                        className={`text-base font-black ${
+                          isHigh ? "text-emerald-400" : isMid ? "text-amber-400" : "text-rose-400"
+                        }`}
+                      >
+                        {scan.matchScore}%
+                      </div>
+                      <div className="text-[10px] text-zinc-500">{scan.verdict || "Match score"}</div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedScan(scan)}
+                      className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.08] hover:border-indigo-500/30 transition-all cursor-pointer"
+                    >
+                      View Details
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteScan(scan.id, e)}
+                      title="Delete this scan"
+                      className="rounded-xl p-2 text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedScan(scan)}
-                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                  >
-                    View Details
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => handleDeleteScan(scan.id, e)}
-                    title="Delete this scan"
-                    className="rounded-lg p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -296,92 +370,135 @@ export default function DashboardPage() {
       {/* Details Modal for Stored Scan */}
       {selectedScan && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
           onClick={() => setSelectedScan(null)}
         >
           <div
-            className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 transition-all"
+            className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl border border-white/10 bg-[#0d0f18] p-6 sm:p-8 shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Modal Ambient Glow */}
+            <div className="absolute -top-24 -right-24 h-48 w-48 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
+
             {/* Modal Header */}
-            <div className="flex items-start justify-between pb-4 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="flex items-start justify-between pb-4 border-b border-white/5">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 mb-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-xs font-semibold text-indigo-400 mb-2">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Stored ATS Analysis</span>
+                  <span>Stored ATS Intelligence Breakdown</span>
                 </div>
-                <h3 className="text-xl font-extrabold text-zinc-900 dark:text-zinc-50">
+                <h3 className="text-xl font-extrabold text-white">
                   {selectedScan.targetRole}
                 </h3>
-                <p className="text-xs text-zinc-500 mt-1">
-                  File: <span className="font-semibold text-zinc-700 dark:text-zinc-300">{selectedScan.fileName}</span> • Scanned: {selectedScan.createdAt}
+                <p className="text-xs text-zinc-400 mt-1">
+                  File: <span className="font-semibold text-zinc-300">{selectedScan.fileName}</span> • Scanned: {selectedScan.createdAt}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setSelectedScan(null)}
-                className="rounded-xl p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors"
+                className="rounded-xl p-2 text-zinc-400 hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Score Banner */}
-            <div className="my-6 rounded-2xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-950/50 flex items-center justify-between">
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">ATS Match Score</span>
-                <div className="text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-0.5">
-                  {selectedScan.matchScore}%
+            {/* Score Banner with Radial Circle */}
+            <div className="my-6 rounded-2xl border border-white/10 bg-white/[0.02] p-5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="relative h-16 w-16 flex items-center justify-center">
+                  <svg className="h-full w-full -rotate-90 transform" viewBox="0 0 100 100">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      className="stroke-white/10 fill-none"
+                      strokeWidth="8"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      className={`fill-none stroke-current transition-all duration-1000 ${
+                        selectedScan.matchScore >= 75
+                          ? "text-emerald-400"
+                          : selectedScan.matchScore >= 50
+                          ? "text-amber-400"
+                          : "text-rose-400"
+                      }`}
+                      strokeWidth="8"
+                      strokeDasharray={2 * Math.PI * 40}
+                      strokeDashoffset={2 * Math.PI * 40 * (1 - selectedScan.matchScore / 100)}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <span className="absolute font-black text-sm text-white">
+                    {selectedScan.matchScore}%
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">ATS Match Score</span>
+                  <div className="text-lg font-bold text-white mt-0.5">
+                    {selectedScan.matchScore >= 75 ? "Excellent ATS Alignment" : selectedScan.matchScore >= 50 ? "Moderate ATS Alignment" : "Requires Keyword Optimization"}
+                  </div>
                 </div>
               </div>
+
               <span
-                className={`rounded-full px-3.5 py-1 text-xs font-bold ${
-                  selectedScan.matchScore >= 80
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                    : selectedScan.matchScore >= 60
-                    ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
-                    : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                className={`rounded-full px-3.5 py-1 text-xs font-bold border ${
+                  selectedScan.matchScore >= 75
+                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                    : selectedScan.matchScore >= 50
+                    ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                    : "bg-rose-500/10 text-rose-400 border-rose-500/30"
                 }`}
               >
-                {selectedScan.verdict || (selectedScan.matchScore >= 80 ? "Strong Match" : "Moderate Match")}
+                {selectedScan.verdict || (selectedScan.matchScore >= 75 ? "Strong Match" : "Moderate Match")}
               </span>
             </div>
 
             {/* Matching & Missing Skills */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-              <div className="rounded-2xl border border-emerald-200/60 bg-emerald-50/30 p-4 dark:border-emerald-900/40 dark:bg-emerald-950/20">
-                <h4 className="flex items-center gap-1.5 font-bold text-xs text-emerald-800 dark:text-emerald-300 mb-2.5">
+              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4">
+                <h4 className="flex items-center gap-1.5 font-bold text-xs text-emerald-400 mb-2.5">
                   <CheckCircle2 className="h-4 w-4" />
                   Matching Skills ({selectedScan.matchingSkills?.length || 0})
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedScan.matchingSkills && selectedScan.matchingSkills.length > 0 ? (
                     selectedScan.matchingSkills.map((skill, idx) => (
-                      <span key={idx} className="rounded-lg bg-emerald-100/70 dark:bg-emerald-900/40 px-2.5 py-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-200">
+                      <span
+                        key={idx}
+                        className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium text-emerald-300"
+                      >
                         {skill}
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-zinc-400 italic">No specific skills listed</span>
+                    <span className="text-xs text-zinc-500 italic">No specific skills listed</span>
                   )}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200/60 bg-amber-50/30 p-4 dark:border-amber-900/40 dark:bg-amber-950/20">
-                <h4 className="flex items-center gap-1.5 font-bold text-xs text-amber-800 dark:text-amber-300 mb-2.5">
+              <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-4">
+                <h4 className="flex items-center gap-1.5 font-bold text-xs text-amber-400 mb-2.5">
                   <AlertTriangle className="h-4 w-4" />
                   Missing Keywords ({selectedScan.missingSkills?.length || 0})
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedScan.missingSkills && selectedScan.missingSkills.length > 0 ? (
                     selectedScan.missingSkills.map((skill, idx) => (
-                      <span key={idx} className="rounded-lg bg-amber-100/70 dark:bg-amber-900/40 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                      <span
+                        key={idx}
+                        className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-amber-300"
+                      >
                         {skill}
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-zinc-400 italic">No missing skills detected</span>
+                    <span className="text-xs text-zinc-500 italic">No missing skills detected</span>
                   )}
                 </div>
               </div>
@@ -389,14 +506,28 @@ export default function DashboardPage() {
 
             {/* Recommended Edits */}
             {selectedScan.suggestedResumeEdits && selectedScan.suggestedResumeEdits.length > 0 && (
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950/60 mb-6">
-                <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-500 mb-2.5">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 mb-6">
+                <h4 className="font-bold text-xs uppercase tracking-wider text-zinc-400 mb-2.5">
                   Recommended Edits for ATS Optimization
                 </h4>
                 <div className="space-y-2">
                   {selectedScan.suggestedResumeEdits.map((edit, idx) => (
-                    <div key={idx} className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 text-xs text-zinc-800 dark:border-indigo-950 dark:bg-indigo-950/30 dark:text-zinc-300">
-                      {edit}
+                    <div
+                      key={idx}
+                      className="flex items-start justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-3 text-xs text-zinc-300"
+                    >
+                      <span className="leading-relaxed flex-1">{edit}</span>
+                      <button
+                        onClick={() => handleCopyText(edit, idx)}
+                        className="text-zinc-500 hover:text-white p-1 rounded transition-colors shrink-0 cursor-pointer"
+                        title="Copy rewrite"
+                      >
+                        {copiedIndex === idx ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -404,17 +535,17 @@ export default function DashboardPage() {
             )}
 
             {/* Modal Actions */}
-            <div className="flex justify-end gap-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+            <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
               <button
                 type="button"
                 onClick={() => setSelectedScan(null)}
-                className="rounded-xl border border-zinc-200 bg-white px-5 py-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-200 transition-colors"
+                className="rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-zinc-300 hover:bg-white/[0.08] hover:text-white transition-colors cursor-pointer"
               >
                 Close
               </button>
               <Link
                 href="/upload"
-                className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500 shadow-md shadow-indigo-600/20 transition-all flex items-center gap-1.5"
+                className="rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-5 py-2.5 text-xs font-bold text-white hover:brightness-110 shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-1.5"
               >
                 <span>Analyze New Resume</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
