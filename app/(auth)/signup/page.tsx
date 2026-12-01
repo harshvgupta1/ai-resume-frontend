@@ -78,7 +78,7 @@ function SignupForm() {
         </h2>
         <p className="mt-1 text-xs text-zinc-400">
           {redirectTarget.includes("upload")
-            ? "Sign up to claim your 3 free AI resume scans"
+            ? "Sign up to claim your 3 free AI scans/month"
             : redirectTarget.includes("pricing")
             ? "Sign up to unlock ResumeAI Pro"
             : "Get started with your free candidate account"}

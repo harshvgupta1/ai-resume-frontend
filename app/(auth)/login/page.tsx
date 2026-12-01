@@ -83,7 +83,7 @@ function LoginForm() {
         </h2>
         <p className="mt-1 text-xs text-zinc-400">
           {redirectTarget.includes("upload")
-            ? "Sign in to claim your 3 free AI resume scans"
+            ? "Sign in to claim your 3 free AI scans/month"
             : redirectTarget.includes("pricing")
             ? "Sign in to unlock ResumeAI Pro"
             : "Sign in to your candidate account"}

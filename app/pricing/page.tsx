@@ -175,7 +175,7 @@ export default function PricingPage() {
             <ul className="mt-8 space-y-3.5 text-xs text-zinc-300">
               <li className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-emerald-400 shrink-0" />
-                <span><strong className="text-white">3 Free AI Resume Scans</strong> total</span>
+                <span><strong className="text-white">3 Free AI Resume Scans / month</strong> (Sign in required)</span>
               </li>
               <li className="flex items-center gap-3">
                 <Check className="h-4 w-4 text-emerald-400 shrink-0" />
@@ -205,7 +205,7 @@ export default function PricingPage() {
               href={!user ? "/login?redirect=/upload" : "/upload"}
               className="flex w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] py-3 text-xs font-bold text-zinc-300 hover:bg-white/[0.08] hover:text-white transition-all"
             >
-              {!user ? "Sign In to Get 3 Free Scans" : !isPro ? "Current Plan" : "Included in Pro"}
+              {!user ? "Sign In for 3 Free Scans / Month" : !isPro ? "Current Plan" : "Included in Pro"}
             </Link>
           </div>
         </div>
@@ -331,7 +331,7 @@ export default function PricingPage() {
               Why do I need to sign in for free scans?
             </h4>
             <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">
-              Signing in connects your scans to your profile and lets us accurately credit your 3 free scans. You can access your scans from any device without losing your progress.
+              Signing in connects your usage to your account and tracks your 3 free monthly scans cleanly across devices, resetting on the 1st of each month.
             </p>
           </div>
 

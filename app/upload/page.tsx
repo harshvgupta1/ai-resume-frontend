@@ -91,14 +91,14 @@ export default function UploadPage() {
   const handleAnalyze = async () => {
     // 1. Enforce authentication so free scans are strictly tracked per account
     if (!user) {
-      setError("Please sign in first to claim your 3 free AI resume scans.");
+      setError("Please sign in first to claim your 3 free AI scans/month.");
       router.push("/login");
       return;
     }
 
-    // 2. Enforce scan limit for free tier
+    // 2. Enforce monthly free limit for free tier
     if (!isPro && scansRemaining <= 0) {
-      setUpgradeReason("You have used all 3 free scans. Upgrade to Pro for 24 AI scans daily!");
+      setUpgradeReason("You have used all 3 free uses this month. Subscribe to Pro to continue!");
       setShowUpgradeModal(true);
       return;
     }
@@ -327,7 +327,7 @@ export default function UploadPage() {
             Sign In to Analyze Your Resume
           </h2>
           <p className="mt-3 text-sm text-zinc-400 leading-relaxed max-w-md mx-auto">
-            To accurately credit your <strong>3 free AI resume scans</strong> and protect your confidential career data, please sign in or create an account first.
+            To accurately credit your <strong>3 free AI resume scans per month</strong> and protect your confidential career data, please sign in or create an account first.
           </p>
 
           <div className="mt-8 space-y-3">
@@ -335,7 +335,7 @@ export default function UploadPage() {
               href="/login?redirect=/upload"
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 py-4 text-sm font-bold text-white shadow-xl shadow-indigo-600/30 hover:scale-[1.02] transition-all cursor-pointer"
             >
-              <span>Sign In to Claim 3 Free Scans</span>
+              <span>Sign In to Claim 3 Free Scans / Month</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
 
@@ -467,13 +467,13 @@ export default function UploadPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setUpgradeReason("You have used all 3 free scans. Upgrade to Pro for 24 AI scans daily!");
+                    setUpgradeReason("You have used all 3 free uses this month. Subscribe to Pro to continue!");
                     setShowUpgradeModal(true);
                   }}
                   className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-indigo-600 py-4 text-sm font-bold text-white shadow-xl hover:from-amber-600 hover:to-indigo-700 transition-all cursor-pointer"
                 >
                   <Zap className="h-4 w-4 fill-white" />
-                  <span>Free Limit Reached — Upgrade to Pro</span>
+                  <span>Monthly Limit Reached — Subscribe to Pro</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : isPro && scansRemaining <= 0 ? (

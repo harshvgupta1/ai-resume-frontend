@@ -20,6 +20,8 @@ import {
   Copy,
   Check,
   Calendar,
+  Lock,
+  ArrowRight,
 } from "lucide-react";
 import { ResumeScan, JobApplication } from "@/types";
 import { api } from "@/lib/api";
@@ -140,6 +142,46 @@ export default function DashboardPage() {
       (s.fileName && s.fileName.toLowerCase().includes(q))
     );
   });
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[55vh] flex-col items-center justify-center gap-3 text-zinc-400">
+        <Loader2 className="h-7 w-7 animate-spin text-indigo-400" />
+        <span className="text-xs font-semibold uppercase tracking-widest">Verifying Session...</span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20">
+        <div className="glass-panel rounded-3xl border border-white/10 bg-white/[0.03] p-8 sm:p-10 text-center space-y-5 shadow-2xl backdrop-blur-2xl">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-400">
+            <Lock className="h-7 w-7" />
+          </div>
+          <h2 className="text-2xl font-black text-white tracking-tight">
+            Sign In to View Your Dashboard
+          </h2>
+          <p className="text-sm text-zinc-400 leading-relaxed max-w-md mx-auto">
+            Authentication is required to access your saved resume analyses and claim your{" "}
+            <strong className="text-indigo-300">3 free uses/month</strong>.
+          </p>
+          <div className="pt-2 space-y-3">
+            <Link
+              href="/login?redirect=/dashboard"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 py-3.5 text-sm font-bold text-white shadow-xl shadow-indigo-600/30 hover:brightness-110 transition-all"
+            >
+              <span>Sign In to Claim 3 Free Scans / Month</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/pricing" className="inline-block text-xs font-semibold text-zinc-400 hover:text-indigo-400">
+              View Pro Subscription Plans →
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
