@@ -118,7 +118,6 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
       },
       onDismiss: () => {
         setLoading(false);
-        setErrorMessage("Checkout closed before payment completed. Your plan was not changed.");
       },
     });
   };
