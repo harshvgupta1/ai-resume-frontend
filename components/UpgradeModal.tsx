@@ -304,7 +304,7 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
 
           <div className="flex items-center justify-center gap-1.5 text-[10px] text-zinc-500">
             <Shield className="h-3 w-3 text-zinc-400" />
-            <span>Choose UPI, Cards, Netbanking, Wallets &amp; more in Razorpay Checkout</span>
+            <span>Razorpay Secured &bull; Select any payment method inside Checkout</span>
           </div>
         </div>
       </div>

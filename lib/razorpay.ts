@@ -26,8 +26,8 @@ export const loadRazorpayScript = (): Promise<boolean> => {
 
 interface InitiatePaymentOptions {
   plan: "monthly" | "yearly";
-  currency?: "USD" | "INR";
-  paymentMethod?: "upi" | "card" | "auto";
+  currency?: "USD";
+  paymentMethod?: string;
   user: User;
   onSuccess: (updatedUser: User) => void;
   onError: (errorMessage: string) => void;
@@ -35,10 +35,8 @@ interface InitiatePaymentOptions {
 }
 
 /**
- * Initiates the complete Razorpay checkout flow:
- * - If USD: International credit/debit cards
- * - If INR / UPI: Converted from USD into INR so Indian UPI (GPay/PhonePe/Paytm/QR) is fully supported
- * - Logs to MySQL `orders` table on creation and `transactions` table on success
+ * Initiates the Razorpay checkout flow in USD while letting Razorpay Checkout
+ * present all supported payment options inside the gateway modal.
  */
 export const initiateRazorpayPayment = async ({
   plan,
