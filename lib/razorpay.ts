@@ -31,6 +31,7 @@ interface InitiatePaymentOptions {
   user: User;
   onSuccess: (updatedUser: User) => void;
   onError: (errorMessage: string) => void;
+  onDismiss?: () => void;
 }
 
 /**
@@ -46,6 +47,7 @@ export const initiateRazorpayPayment = async ({
   user,
   onSuccess,
   onError,
+  onDismiss,
 }: InitiatePaymentOptions) => {
   try {
     const isLoaded = await loadRazorpayScript();
@@ -89,6 +91,7 @@ export const initiateRazorpayPayment = async ({
       modal: {
         ondismiss: () => {
           console.log("[Razorpay] Checkout window closed by user.");
+          onDismiss?.();
         },
       },
       handler: async (response: {
