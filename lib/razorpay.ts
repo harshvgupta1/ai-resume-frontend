@@ -65,16 +65,20 @@ export const initiateRazorpayPayment = async ({
       orderId,
       amount,
       currency: targetCurrency,
+      displayCurrency,
+      displayAmount,
       amountFormatted,
       keyId,
       label,
     } = orderRes.data;
 
-    // 2. Configure Razorpay Standard Checkout modal
+    // 2. Configure Razorpay Standard Checkout modal (INR gateway unlocks all options while displaying USD)
     const options = {
       key: keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_TzlAXGhZ73pPvm",
       amount: amount,
-      currency: targetCurrency || currency,
+      currency: targetCurrency || "INR",
+      display_currency: displayCurrency || "USD",
+      ...(displayAmount ? { display_amount: displayAmount } : {}),
       name: "ResumeAI Pro",
       description: label || `${plan === "yearly" ? "Annual" : "Monthly"} Unlimited AI ATS Membership`,
       image: "https://cdn-icons-png.flaticon.com/512/4712/4712109.png",
