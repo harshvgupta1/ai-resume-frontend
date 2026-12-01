@@ -26,7 +26,7 @@ export const loadRazorpayScript = (): Promise<boolean> => {
 
 interface InitiatePaymentOptions {
   plan: "monthly" | "yearly";
-  currency?: "USD";
+  currency?: "USD" | "INR";
   paymentMethod?: string;
   user: User;
   onSuccess: (updatedUser: User) => void;

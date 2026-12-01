@@ -14,6 +14,7 @@ import {
   Receipt,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { api } from "@/lib/api";
 import { initiateRazorpayPayment } from "@/lib/razorpay";
 
 interface UpgradeModalProps {
@@ -26,11 +27,25 @@ interface UpgradeModalProps {
 const GST_RATE = 0.18; // 18% Statutory GST
 const emptySubscribe = () => () => {};
 
+function detectDefaultCurrency(): "INR" | "USD" {
+  if (typeof window === "undefined") return "USD";
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const lang = navigator.language || "";
+    if (tz.includes("Kolkata") || tz.includes("Calcutta") || lang.endsWith("-IN")) {
+      return "INR";
+    }
+  } catch {}
+  return "USD";
+}
+
 export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly" }: UpgradeModalProps) {
   const { user, refreshUser, upgradeToPro } = useAuth();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [loading, setLoading] = useState(false);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(defaultCycle);
+  const [currency, setCurrency] = useState<"INR" | "USD">(detectDefaultCurrency);
+  const [exchangeRate, setExchangeRate] = useState<number>(86.5);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -38,7 +53,15 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    let isMounted = true;
+    api
+      .get("/payment/exchange-rate")
+      .then((res) => {
+        if (isMounted && res.data?.rate) setExchangeRate(Number(res.data.rate));
+      })
+      .catch(() => {});
     return () => {
+      isMounted = false;
       document.body.style.overflow = prevOverflow;
     };
   }, [isOpen]);
@@ -49,12 +72,20 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
   const usdGst = +(basePriceUsd * GST_RATE).toFixed(2);
   const usdTotal = +(basePriceUsd + usdGst).toFixed(2);
 
-  const displayTotal = `$${usdTotal.toFixed(2)}`;
-  const displayBase = `$${basePriceUsd.toFixed(2)}`;
-  const displayGst = `$${usdGst.toFixed(2)}`;
+  const inrBase = Math.round(basePriceUsd * exchangeRate);
+  const inrGst = Math.round(inrBase * GST_RATE);
+  const inrTotal = inrBase + inrGst;
+
+  const displayTotal = currency === "INR" ? `₹${inrTotal.toLocaleString("en-IN")}` : `$${usdTotal.toFixed(2)}`;
+  const displayBase = currency === "INR" ? `₹${inrBase.toLocaleString("en-IN")}` : `$${basePriceUsd.toFixed(2)}`;
+  const displayGst = currency === "INR" ? `₹${inrGst.toLocaleString("en-IN")}` : `$${usdGst.toFixed(2)}`;
 
   const perMonthText =
-    billingCycle === "monthly"
+    currency === "INR"
+      ? billingCycle === "monthly"
+        ? `/ month (incl. 18% GST)`
+        : `~₹${Math.round(inrTotal / 12).toLocaleString("en-IN")}/mo (billed yearly, incl. 18% GST)`
+      : billingCycle === "monthly"
       ? `/ month (incl. 18% GST)`
       : `~$${(usdTotal / 12).toFixed(2)}/mo (billed yearly, incl. 18% GST)`;
 
@@ -69,7 +100,7 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
 
     await initiateRazorpayPayment({
       plan: billingCycle,
-      currency: "USD",
+      currency,
       paymentMethod: "auto",
       user,
       onSuccess: async () => {
@@ -149,35 +180,65 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
             </p>
           </div>
 
-          {/* Billing Cycle Toggle */}
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold text-zinc-400">Plan Duration:</span>
-            <div className="inline-flex rounded-xl bg-white/[0.04] border border-white/10 p-1">
-              <button
-                type="button"
-                onClick={() => setBillingCycle("monthly")}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                  billingCycle === "monthly"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                Monthly ($9)
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle("yearly")}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                  billingCycle === "yearly"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                <span>Annual ($59)</span>
-                <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-1.5 text-[9px] font-bold text-emerald-300">
-                  -45%
-                </span>
-              </button>
+          {/* Billing Cycle & Currency */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="flex flex-col gap-1">
+              <span className="text-[11px] font-semibold text-zinc-400">Plan Duration:</span>
+              <div className="inline-flex rounded-xl bg-white/[0.04] border border-white/10 p-1">
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle("monthly")}
+                  className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    billingCycle === "monthly"
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Monthly ($9)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingCycle("yearly")}
+                  className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                    billingCycle === "yearly"
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <span>Annual ($59)</span>
+                  <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-1.5 text-[9px] font-bold text-emerald-300">
+                    -45%
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <span className="text-[11px] font-semibold text-zinc-400">Currency:</span>
+              <div className="inline-flex rounded-xl bg-white/[0.04] border border-white/10 p-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrency("INR")}
+                  className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    currency === "INR"
+                      ? "bg-sky-600 text-white shadow-sm"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  ₹ INR (All Options)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrency("USD")}
+                  className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    currency === "USD"
+                      ? "bg-sky-600 text-white shadow-sm"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  $ USD (Global Card)
+                </button>
+              </div>
             </div>
           </div>
 
@@ -304,7 +365,11 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
 
           <div className="flex items-center justify-center gap-1.5 text-[10px] text-zinc-500">
             <Shield className="h-3 w-3 text-zinc-400" />
-            <span>Razorpay Secured &bull; Select any payment method inside Checkout</span>
+            <span>
+              {currency === "INR"
+                ? "Razorpay Secured • Netbanking, Wallets, Pay Later, Cards & UPI supported"
+                : "Razorpay Secured • Global Credit & Debit Cards supported in USD"}
+            </span>
           </div>
         </div>
       </div>
