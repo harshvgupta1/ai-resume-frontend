@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { initiateRazorpayPayment } from "@/lib/razorpay";
-import { api } from "@/lib/api";
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -34,39 +33,12 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(defaultCycle);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [exchangeRate, setExchangeRate] = useState<number>(86.5); // Live dynamic Forex rate
 
-  // Fetch real-time market exchange rate on mount and lock background scroll while open
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    let isMounted = true;
-    const fetchLiveRate = async () => {
-      try {
-        const res = await api.get("/payment/exchange-rate");
-        if (res.data?.rate && isMounted) {
-          setExchangeRate(Number(res.data.rate));
-          return;
-        }
-      } catch (err) {
-        // Fallback to direct financial market feed
-        try {
-          const directRes = await fetch("https://open.er-api.com/v6/latest/USD");
-          if (directRes.ok) {
-            const data = await directRes.json();
-            if (data?.rates?.INR && isMounted) {
-              setExchangeRate(Number(data.rates.INR.toFixed(2)));
-            }
-          }
-        } catch {
-          // Keep current state
-        }
-      }
-    };
-    fetchLiveRate();
     return () => {
-      isMounted = false;
       document.body.style.overflow = prevOverflow;
     };
   }, [isOpen]);
@@ -74,20 +46,17 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
   if (!isOpen || !isClient) return null;
 
   const basePriceUsd = billingCycle === "monthly" ? 9 : 59;
+  const usdGst = +(basePriceUsd * GST_RATE).toFixed(2);
+  const usdTotal = +(basePriceUsd + usdGst).toFixed(2);
 
-  // Dynamic INR Calculation based on live market rate with 18% GST (enables all Razorpay options)
-  const inrBase = Math.round(basePriceUsd * exchangeRate);
-  const inrGst = Math.round(inrBase * GST_RATE);
-  const inrTotal = inrBase + inrGst;
-
-  const displayTotal = `₹${inrTotal.toLocaleString("en-IN")}`;
-  const displayBase = `₹${inrBase.toLocaleString("en-IN")}`;
-  const displayGst = `₹${inrGst.toLocaleString("en-IN")}`;
+  const displayTotal = `$${usdTotal.toFixed(2)}`;
+  const displayBase = `$${basePriceUsd.toFixed(2)}`;
+  const displayGst = `$${usdGst.toFixed(2)}`;
 
   const perMonthText =
     billingCycle === "monthly"
-      ? `(incl. 18% GST)`
-      : `~₹${Math.round(inrTotal / 12).toLocaleString("en-IN")}/mo (billed yearly, incl. 18% GST)`;
+      ? `/ month (incl. 18% GST)`
+      : `~$${(usdTotal / 12).toFixed(2)}/mo (billed yearly, incl. 18% GST)`;
 
   const handleRazorpayCheckout = async () => {
     if (!user) {
@@ -100,7 +69,7 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
 
     await initiateRazorpayPayment({
       plan: billingCycle,
-      currency: "INR",
+      currency: "USD",
       paymentMethod: "auto",
       user,
       onSuccess: async () => {
@@ -224,7 +193,7 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
                 </span>
               </div>
               <span className="rounded-full bg-indigo-500/20 border border-indigo-500/40 px-2 py-0.5 text-[10px] font-bold text-indigo-300 shadow-sm">
-                Live Rate ₹{exchangeRate}/$
+                Razorpay Secured
               </span>
             </div>
 
@@ -233,7 +202,7 @@ export function UpgradeModal({ isOpen, onClose, reason, defaultCycle = "monthly"
               <span className="flex items-center gap-1 text-zinc-400">
                 <Receipt className="h-3 w-3 text-zinc-500" />
                 <span>
-                  Base (Forex): <strong className="text-zinc-200">{displayBase}</strong>
+                  Base: <strong className="text-zinc-200">{displayBase}</strong>
                 </span>
               </span>
               <span className="text-emerald-400 font-medium">
